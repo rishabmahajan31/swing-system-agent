@@ -1,0 +1,34 @@
+version: 0.2
+
+env:
+  variables:
+    SECRET_NAME: "alphaScreener"  
+    AWS_DEFAULT_REGION: "us-east-2"   # ← change to your actual region
+  secrets-manager:
+    DISCORD_BOT_TOKEN:         "alphaScreener:DISCORD_BOT_TOKEN"
+    DISCORD_CHANNEL_ID_NASDAQ: "alphaScreener:DISCORD_CHANNEL_ID_NASDAQ"
+    DISCORD_CHANNEL_ID_TSX:    "alphaScreener:DISCORD_CHANNEL_ID_TSX"
+    DISCORD_CHANNEL_TEST:      "alphaScreener:DISCORD_CHANNEL_ID_TEST"
+    GOOGLE_CREDS_JSON:         "alphaScreener:GOOGLE_CREDS_JSON"
+    GOOGLE_SHEET_ID_NASDAQ:    "alphaScreener:GOOGLE_SHEET_ID_NASDAQ"
+    GOOGLE_SHEET_ID_TSX:       "alphaScreener:GOOGLE_SHEET_ID_TSX"
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.11
+    commands:
+      - pip install -r requirements.txt
+
+  build:
+    commands:
+      - echo "=== Running scanner for $MARKET ==="
+      - python ibkr_swing_scanner.py $MARKET
+      - echo "=== Sending alerts for $MARKET ==="
+      - python swing_discord_alert_bot.py $MARKET false
+
+
+artifacts:
+  files:
+    - "candidates_*.csv"
+  discard-paths: yes

@@ -1,0 +1,250 @@
+# name: GS Swing Scanner
+
+# on:
+#   schedule:
+#     - cron: '00 10 * * 1-5'   # 8:00 AM EDT (UTC-4, Mar–Nov)
+#     # - cron: '00 13 * * 1-5' # 8:00 AM EST (UTC-5, Nov–Mar)
+#   workflow_dispatch:
+#     inputs:
+#       market:
+#         description: 'Market to scan (NASDAQ, TSX, or ALL)'
+#         required: false
+#         default: 'ALL'
+#         type: choice
+#         options:
+#           - ALL
+#           - NASDAQ
+#           - TSX
+#       test_mode:
+#         description: 'Send to TEST channel instead of live?'
+#         required: false
+#         default: 'false'
+#         type: choice
+#         options: ['false', 'true']
+
+# jobs:
+#   scan-nasdaq:
+#     runs-on: ubuntu-latest
+#     if: >
+#       github.event_name == 'schedule' ||
+#       (github.event_name == 'workflow_dispatch' &&
+#        (github.event.inputs.market == 'ALL' || github.event.inputs.market == 'NASDAQ'))
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - uses: actions/setup-python@v5
+#         with:
+#           python-version: '3.11'
+
+#       - name: Install dependencies
+#         run: pip install -r requirements.txt
+
+#       - name: Run NASDAQ Scanner
+#         env:
+#           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+#           DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+#           DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+#           DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+#           GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+#           GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+#           GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+#         run: python ibkr_swing_scanner.py NASDAQ
+
+#       - name: Send NASDAQ Alerts
+#         env:
+#           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+#           DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+#           DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+#           DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+#           GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+#           GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+#           GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+#         run: python swing_discord_alert_bot.py NASDAQ ${{ github.event.inputs.test_mode || 'false' }}
+
+#   scan-tsx:
+#     runs-on: ubuntu-latest
+#     if: >
+#       github.event_name == 'schedule' ||
+#       (github.event_name == 'workflow_dispatch' &&
+#        (github.event.inputs.market == 'ALL' || github.event.inputs.market == 'TSX'))
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - uses: actions/setup-python@v5
+#         with:
+#           python-version: '3.11'
+
+#       - name: Install dependencies
+#         run: pip install -r requirements.txt
+
+#       - name: Run TSX Scanner
+#         env:
+#           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+#           DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+#           DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+#           DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+#           GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+#           GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+#           GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+#         run: python ibkr_swing_scanner.py TSX
+
+#       - name: Send TSX Alerts
+#         env:
+#           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+#           DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+#           DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+#           DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+#           GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+#           GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+#           GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+#         run: python swing_discord_alert_bot.py TSX ${{ github.event.inputs.test_mode || 'false' }}
+
+name: GS Swing Scanner
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: 'Market to scan (NASDAQ, TSX, or ALL)'
+        required: false
+        default: 'ALL'
+        type: choice
+        options:
+          - ALL
+          - NASDAQ
+          - TSX
+      test_mode:
+        description: 'Send to TEST channel instead of live?'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+      run_test_scanner:
+        description: 'Run experimental scanner (ibkr_swing_scanner_test.py → TEST channel, NASDAQ only)?'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+
+jobs:
+
+  # ── Experimental test scanner (manual only, NASDAQ → TEST channel) ──
+  test-scanner:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.run_test_scanner == 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Experimental NASDAQ Scanner (test)
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+          DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+          DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+          GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+        run: python ibkr_swing_scanner_test.py NASDAQ   # ✅ test scanner
+
+      - name: Send Experimental NASDAQ Alerts → TEST channel
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+          DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+          DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+          GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+        run: python swing_discord_alert_bot.py NASDAQ true   # ✅ always test channel
+
+
+  # ── Production NASDAQ ────────────────────────────────────────────────
+  scan-nasdaq:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.event.inputs.run_test_scanner != 'true' &&
+       (github.event.inputs.market == 'ALL' || github.event.inputs.market == 'NASDAQ'))
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run NASDAQ Scanner
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+          DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+          DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+          GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+        run: python ibkr_swing_scanner.py NASDAQ
+
+      - name: Send NASDAQ Alerts
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+          DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+          DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+          GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+        run: python swing_discord_alert_bot.py NASDAQ ${{ github.event.inputs.test_mode || 'false' }}
+
+
+  # ── Production TSX ───────────────────────────────────────────────────
+  scan-tsx:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.event.inputs.run_test_scanner != 'true' &&
+       (github.event.inputs.market == 'ALL' || github.event.inputs.market == 'TSX'))
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run TSX Scanner
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+          DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+          DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+          GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+        run: python ibkr_swing_scanner.py TSX
+
+      - name: Send TSX Alerts
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID_NASDAQ: ${{ secrets.DISCORD_CHANNEL_ID_NASDAQ }}
+          DISCORD_CHANNEL_ID_TSX: ${{ secrets.DISCORD_CHANNEL_ID_TSX }}
+          DISCORD_CHANNEL_TEST: ${{ secrets.DISCORD_CHANNEL_TEST }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          GOOGLE_SHEET_ID_NASDAQ: ${{ secrets.GOOGLE_SHEET_ID_NASDAQ }}
+          GOOGLE_SHEET_ID_TSX: ${{ secrets.GOOGLE_SHEET_ID_TSX }}
+        run: python swing_discord_alert_bot.py TSX ${{ github.event.inputs.test_mode || 'false' }}

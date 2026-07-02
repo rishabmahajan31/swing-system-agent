@@ -1,0 +1,13 @@
+pandas
+numpy
+scikit-learn
+xgboost
+discord.py
+yfinance
+lxml
+requests
+pandas_market_calendars
+schedule
+gspread>=6.0.0
+google-auth>=2.0.0
+datetime
